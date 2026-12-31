@@ -1,0 +1,478 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Free and bound T₄ feedback</title>
+<meta name="claude:search" content="Interactive endocrinology simulation of free and protein-bound thyroid hormone and the negative feedback loop to the pituitary. Drag thyroid activity, binding protein (TBG) and T4 tablets, then scrub through 60 days to compare the state before and at equilibrium. Boxes and arrows grow and shrink with the live values. Includes hypothyroidism, hyperthyroidism, pregnancy and low-protein presets, six multiple-choice clinical cases with worked answers, narration and seven backgrounds. Also known as a TSH, TBG and free T4 simulator.">
+<style>
+:root{color-scheme:light!important;--bg:#d0eaf3;--pan:#f1f9fc;--ink:#121114;--mut:#3b3940;--line:#68646d;--thy:#8c1616;--tbg:#0b4a94;--tab:#075a3e;--free:#7a4b00;--tsh:#642a9c;--red:#b01212;--grid:none}
+:root[data-bg=white]{--bg:#fff;--pan:#f4f2f0}:root[data-bg=blush]{--bg:#ffe4df;--pan:#fff7f5}:root[data-bg=lemon]{--bg:#fbf3bd;--pan:#fffdf0}
+:root[data-bg=graph]{--bg:#fff;--pan:#fff;--grid:linear-gradient(#dbe7f1 1px,#0000 1px),linear-gradient(90deg,#dbe7f1 1px,#0000 1px)}
+:root[data-bg=night],:root[data-bg=chalk]{color-scheme:dark!important;--bg:#15131a;--pan:#211e28;--ink:#f6f4f8;--mut:#cdc8d3;--line:#a09aa9;--thy:#ffaaa2;--tbg:#9accff;--tab:#7ae6bc;--free:#ffd84a;--tsh:#dcbcff;--red:#ffaaa2}
+:root[data-bg=chalk]{--bg:#1f3d36;--pan:#294b43}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--grid) 0 0/24px 24px var(--bg);color:var(--ink);font:16px/1.5 Arial,Helvetica,sans-serif;overflow-x:clip}
+main{max-width:1500px;margin:auto;padding:20px max(16px,2.5vw) 48px}
+h1{font-size:clamp(28px,3.4vw,40px);line-height:1.05;margin:0 0 6px}h2{font-size:20px;line-height:1.2;margin:0}p{margin:0}
+button,select{font:inherit;color:var(--ink);background:var(--pan);border:1px solid var(--line);border-radius:8px;min-height:44px;padding:0 14px;cursor:pointer}
+button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+:focus-visible{outline:3px solid var(--tbg);outline-offset:2px}
+.bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+svg{display:block;width:100%}svg text{fill:var(--ink);font:14px Arial,Helvetica,sans-serif}svg .m{fill:var(--mut)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body><main>
+<style>
+header{display:flex;flex-wrap:wrap;gap:14px 32px;justify-content:space-between;align-items:end;margin-bottom:14px}
+.sw{display:flex;flex-wrap:wrap;gap:6px}.sw button{min-width:44px;padding:0 10px;font-size:14px;display:flex;align-items:center;gap:7px}
+.sw i{width:18px;height:18px;border-radius:50%;border:1px solid var(--line)}
+</style>
+<header><div><h1>Free and bound T₄ feedback</h1><p>Drag the coloured handles on the diagram. Drag the ringed dot to move through the days.</p></div>
+<div id="bgb"><p style="font-size:14px;margin-bottom:4px" id="bgl">Background</p><div class="sw" id="sw" role="group" aria-labelledby="bgl"></div></div></header>
+<style>
+.figs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+.fig{background:var(--pan);border-radius:12px;padding:14px 14px 8px;position:relative}
+.fig>p{font-size:14px;color:var(--mut)}#dg{grid-column:1/-1}
+.hd{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center;justify-content:space-between}.hd button{font-size:14px}
+.stage{font-weight:700;font-size:14px;padding:3px 10px;background:#f5ead0;color:#121114;border:1px solid #800000;border-radius:4px}.stage.b{background:#ecffd6}
+.h{cursor:grab;touch-action:none}.h:active{cursor:grabbing}.h:focus{outline:none}.h:focus-visible .r{stroke:var(--ink);stroke-width:4}
+.nums{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px 20px;margin:16px 0}
+.nums div{font-size:14px;color:var(--mut)}.nums b{display:block;font-size:clamp(19px,2.1vw,28px);line-height:1.2;color:var(--ink)}
+.sl{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px 28px;margin:12px 0}
+.sl label{display:flex;justify-content:space-between;font-weight:700}.sl input{width:100%;height:36px;margin:0}
+@media(max-width:760px){.figs{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){.nums{grid-template-columns:repeat(2,minmax(0,1fr))}.sl{grid-template-columns:minmax(0,1fr)}}
+</style>
+<div class="bar" id="pre" style="margin-bottom:12px"></div>
+<div class="figs">
+<section class="fig" id="dg"><div class="hd"><h2>Feedback loop</h2><span class="stage" id="st"></span><button id="cut" aria-pressed="false">Cut the feedback</button></div><div class="pl"><svg id="f1"></svg></div></section>
+<section class="fig"><h2>Over time</h2><p id="tp"></p><div class="pl"><svg id="f2"></svg></div></section>
+<div class="side">
+<section class="fig"><h2>TSH against free T₄</h2><div class="pl"><svg id="f3" role="img" aria-label="TSH on a log scale against free T4, with the current point and its path"></svg></div></section>
+<section class="fig"><h2>Total T₄ = bound + free</h2><svg id="f4" role="img" aria-label="Bars comparing normal and current total T4, split into bound and free"></svg></section>
+</div>
+</div>
+<div class="ctl">
+<div class="sl">
+<div><label for="g" style="color:var(--thy)">Thyroid activity <span id="go"></span></label><input id="g" type="range" min="0" max="300" step="5" style="accent-color:var(--thy)"></div>
+<div><label for="p" style="color:var(--tbg)">Binding protein <span id="po"></span></label><input id="p" type="range" min="20" max="250" step="5" style="accent-color:var(--tbg)"></div>
+<div><label for="x" style="color:var(--tab)">T₄ tablets <span id="xo"></span></label><input id="x" type="range" min="0" max="250" step="5" style="accent-color:var(--tab)"></div>
+</div>
+<div class="nums" id="nums"></div>
+</div>
+<style>
+.why{margin-top:32px}.why .bar{margin:12px 0}
+.now{font-size:18px;line-height:1.45;max-width:76ch}
+.cards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;margin-top:18px}
+.cards section{background:var(--pan);border-radius:12px;padding:16px}
+.cards header{align-items:center;margin:0;gap:8px;flex-wrap:nowrap}
+.cards ol{list-style:none;margin:10px 0;padding:0}
+.cards li{padding:8px 10px;border-radius:8px;position:relative;margin-bottom:16px;border:1px solid var(--line)}
+.cards li:not(:last-child)::after{content:"↓";position:absolute;left:50%;bottom:-20px;line-height:20px;font-weight:700}
+.say{outline:3px solid var(--red);outline-offset:2px;border-radius:8px}
+.cards p{font-size:15px}
+.bar label{display:flex;align-items:center;gap:8px;min-height:44px}.bar input[type=checkbox]{width:20px;height:20px}
+.side{display:grid;grid-template-rows:auto auto;gap:16px;align-content:start}
+.why h2{font-size:24px;margin-right:8px}.tabs{display:none}.note{font-size:14px;color:var(--mut);margin-top:16px;max-width:95ch}
+@media(max-width:1000px){.cards{grid-template-columns:minmax(0,1fr)}}
+</style>
+<section class="why">
+<div class="bar"><h2>Cause and effect</h2><span class="tabs bar" id="tabs" role="group" aria-label="Explanation shown"></span><button id="ls" data-say="now">Listen to summary</button><button id="stop">Stop</button><label for="vo">Voice <select id="vo" style="max-width:170px"><option value="">Default</option></select></label><label for="ra">Speed <select id="ra"><option value=".8">Slow</option><option value="1" selected>Normal</option><option value="1.25">Fast</option></select></label><label for="au"><input type="checkbox" id="au"> Narrate each change</label></div>
+<p id="er" aria-live="polite" style="color:var(--red)"></p>
+<p class="now" id="now" data-k="now0" aria-live="polite"></p>
+<div class="cards" id="cards"></div>
+<div class="ft"><button data-note class="nb">Note</button><p class="note">Simplified teaching model with typical adult values. Trust the directions, not the exact numbers. T₄ stands for both thyroid hormones. Left out: T₃ conversion, TRH, and the hCG and placental effects of pregnancy.</p></div>
+</section>
+</main>
+<style>
+#ov{position:fixed;inset:0;background:#000a;display:grid;place-items:center;padding:14px;z-index:9}
+#ov[hidden]{display:none}
+#ovc{background:var(--pan);border-radius:14px;max-width:780px;width:100%;max-height:94vh;overflow:auto;padding:16px 20px 20px}
+#ovc h2{font-size:21px}
+.qtop{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between}
+.qn{display:flex;flex-wrap:wrap;gap:6px;margin:12px 0 4px}
+.qn button{min-width:44px;padding:0 11px}
+.stem{font-size:17px;line-height:1.5;margin:12px 0 14px}
+.opts{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.opts button{width:100%;text-align:left;padding:9px 12px;line-height:1.35;white-space:normal}
+.opts button[data-s]{font-weight:700}
+.opts button[data-s=ok]{outline:3px solid var(--tab);outline-offset:-3px}
+.opts button[data-s=no]{outline:3px solid var(--red);outline-offset:-3px}
+.fb{font-size:15.5px;line-height:1.5;margin-top:14px;max-width:72ch}
+.fb b{font-size:16.5px}
+.ox{margin-top:10px;padding:9px 11px;border-radius:9px;border:1px solid var(--line)}
+.oh{margin-top:8px;font-size:13px;color:var(--mut)}
+.opts button[aria-pressed=true]{background:var(--bg);color:var(--ink)}
+.qact{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px;position:sticky;bottom:0;background:var(--pan);padding:10px 0 4px}
+</style>
+<div id="ov" hidden><div id="ovc" role="dialog" aria-modal="true" aria-labelledby="ovt" tabindex="-1">
+<div class="qtop"><h2 id="ovt">Case examples</h2><div class="bar"><button id="qsay">Listen</button><button id="ovx">Close</button></div></div>
+<div class="qn" id="qn" role="group" aria-label="Choose a case"></div>
+<p class="stem" id="qs" data-k="cq"></p>
+<ol class="opts" id="qo"></ol>
+<p class="fb" id="qf" data-k="cw" aria-live="polite"></p>
+<div class="qact"><button id="qdemo"></button><button id="qnext">Next case</button></div>
+</div></div>
+<style>
+@media(min-width:1180px) and (min-height:600px){
+html,body{height:100%}
+main{height:100%;max-width:1900px;padding:8px 18px 6px;display:flex;flex-direction:column;gap:7px;overflow:hidden}
+main>*{flex:none}main>.figs{flex:1 1 0;min-height:0;gap:10px;grid-template-columns:minmax(0,13fr) minmax(0,8fr) minmax(0,7fr);grid-template-rows:minmax(0,1fr)}
+#dg{grid-column:auto}
+button,select{min-height:34px;padding:0 10px;font-size:14px}
+header{margin:0;align-items:center;flex-wrap:nowrap}h1{font-size:22px;margin:0;white-space:nowrap}main>header>div>p{display:none}#pre{flex-wrap:nowrap;gap:5px;margin:0!important}#pre button{white-space:nowrap;padding:0 9px}
+#bgb{display:flex;align-items:center;gap:8px;flex:none}#bgl{margin:0!important}.sw{flex-wrap:nowrap}.sw button{min-width:32px;min-height:32px;padding:0 6px}.ft{display:flex;gap:24px;align-items:center;justify-content:space-between;margin-top:5px}.sw span{display:none}
+.fig{display:flex;flex-direction:column;min-height:0;padding:7px 10px 4px}.fig h2{font-size:16px;line-height:24px}.fig>p{font-size:13px;line-height:1.3}
+.hd{flex-wrap:nowrap}.hd button{min-height:28px;font-size:13px}.stage{font-size:13px;line-height:20px;white-space:nowrap}
+.pl{flex:1;min-height:0;position:relative}.pl svg{position:absolute;inset:0}
+.side{grid-template-rows:minmax(0,1fr) auto;gap:8px;min-height:0;align-content:stretch}
+.ctl{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:22px;align-items:center}.sl,.nums{margin:0;gap:0 14px}.nums{gap:0 8px;grid-template-columns:repeat(5,minmax(0,1fr)) minmax(0,1.7fr)}.sl label{font-size:14px;white-space:nowrap}.sl input{height:22px}.nums div{white-space:nowrap;font-size:13px;line-height:1.25}.nums b{font-size:17px}
+.why{margin:0}.why .bar{margin:0;gap:6px;flex-wrap:nowrap}.why>.bar h2{font-size:17px;white-space:nowrap}.bar label{min-height:34px;font-size:14px;white-space:nowrap}.why .bar button{white-space:nowrap}.tabs{display:flex}
+.now{font-size:15px;line-height:1.35;max-width:none;margin:4px 0}
+.cards{display:block;margin:0}.cards section{display:none;padding:6px 12px}.cards section.on{display:grid;grid-template-columns:165px minmax(0,1fr);gap:0 16px;align-items:center}
+.cards header{display:block}.cards header h2{font-size:16px}.cards header button{margin-top:4px;min-height:28px}
+.cards ol{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:22px;margin:0;grid-row:span 2}
+.cards li{margin:0;padding:5px 8px;font-size:14px;line-height:1.3}
+.cards li:not(:last-child)::after{content:"→";left:auto;right:-19px;bottom:calc(50% - 10px)}
+.cards section>p{grid-column:1;grid-row:2;font-size:13px;line-height:1.25;margin-top:3px}
+.note{font-size:13px;max-width:none;line-height:1.25;margin:0}
+}
+</style>
+<style>
+#note{position:fixed;inset:0;width:100%;height:100%;max-width:none;max-height:none;margin:0;border:0;padding:0;z-index:20;background:var(--bg);color:var(--ink);overflow:auto}
+#note>div{max-width:820px;margin:0 auto;padding:clamp(16px,3vh,44px) 20px 20px}
+#note h2{font-size:28px;line-height:1.15;margin:0 0 12px;outline:0}
+#note h3{font-size:18px;line-height:1.25;margin:0 0 2px}
+#note section{border-top:1px solid var(--line);padding:10px 0}
+#note section p{margin:0}
+#note .key{border-top:3px solid var(--red)}
+#note label{display:flex;gap:12px;align-items:flex-start;background:var(--pan);border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin:8px 0 14px;font-weight:600;cursor:pointer}
+#note input{flex:none;width:24px;height:24px;min-height:0;margin:0;accent-color:var(--tbg)}
+#nok{font-weight:700;min-height:48px;padding:4px 22px;background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.nb{flex:none;min-height:26px;font-size:12.5px;padding:0 9px;white-space:nowrap}
+#nok:disabled{background:var(--pan);color:var(--mut);border:1px dashed var(--mut);cursor:not-allowed}
+</style>
+<dialog id="note" aria-labelledby="nh"><div><h2 id="nh" tabindex="-1">Read this before you use this simulation</h2>
+<section class="key"><h3>Use it with your lectures</h3><p>Use this simulation together with the lecture material. It does not replace the lectures, labs or tutorials.</p></section>
+<section class="key"><h3>Check what you read</h3><p>The instructor has not proofread every part of this simulation, so it may contain errors. It is your responsibility to check the content against the literature and your assigned course textbooks.</p></section>
+<section><h3>If something looks wrong</h3><p>Do not rely on the simulation. Go by your textbook and lecture material, and ask your lecturer if you are still unsure.</p></section>
+<section><h3>The model is simplified</h3><p>It shows the direction of a change, and its numbers are only examples. Do not use it for decisions about patients.</p></section>
+<section><h3>The cases are for practice</h3><p>They do not cover everything you need to know, and your score does not predict your exam mark.</p></section>
+<label><input type="checkbox" id="nck"><span>I have read this note. I will use this simulation with my lecture material and check its content myself.</span></label>
+<button id="nok" disabled>Open the simulation</button></div></dialog>
+<script>
+// The note opens every time the page is opened. The simulation stays out of reach until the box is ticked.
+{const n=document.getElementById('note'),c=document.getElementById('nck'),k=document.getElementById('nok');let ok=false;
+ const show=()=>{try{if(!n.open)n.showModal()}catch{n.setAttribute('open','')}n.scrollTop=0;document.getElementById('nh').focus({preventScroll:true})};
+ c.checked=false;c.onchange=()=>{k.disabled=!c.checked};
+ k.onclick=()=>{if(!c.checked)return;const first=!ok;ok=true;n.close();if(first)document.querySelector('#pre button')?.focus({preventScroll:true})};
+ n.addEventListener('cancel',e=>{if(!ok)e.preventDefault()});
+ n.addEventListener('close',()=>{if(!ok)show()});
+ addEventListener('keydown',e=>{if(!n.open)return;e.stopImmediatePropagation();if(e.key==='Escape'&&!ok)e.preventDefault()},true);
+ document.addEventListener('click',e=>{if(e.target.closest('[data-note]')){k.textContent=ok?'Close the note':'Open the simulation';show()}});
+ show()}
+</script>
+<script>
+{
+// One set of equations for every panel. f, b, cap, S are multiples of normal; time in days.
+const FN=15,TN=100,HN=1.5,KE=Math.log(2)/6.5,DAYS=60,DT=.02,SAVE=10; // free pmol/L, total nmol/L, TSH mIU/L, T4 half-life 6.5 d
+const capOf=p=>.3+.7*p/100;                       // TBG carries about 70% of bound T4
+const freeOf=(T,cap)=>T/Math.max(.05,1.2*cap-.2*T);  // free hormone from total and protein (saturable binding)
+const tshOf=f=>Math.max(.005,Math.min(100,HN*10**(-2.6*(f-1)))); // log-linear pituitary response to FREE T4 only
+const resp=h=>2.5*h/(2.25+h);                     // gland response to TSH, 1 at normal
+const secr=(g,h)=>g<=100?g/100*resp(h):resp(h)+(g-100)/100; // above 100% the extra output ignores TSH
+const simulate=(q,from,fb=true)=>{
+ let T=1,cap=1,l=Math.log(HN),ti=1,g=100,x=0;const out=[];
+ const step=(dt,q)=>{cap+=(capOf(q.p)-cap)*dt/2;const f=freeOf(T,cap),h=Math.exp(l),S=secr(q.g,h);
+  T+=KE*(S+q.x/100-f)*dt;if(fb)l+=(Math.log(tshOf(f))-l)*dt/.8;ti+=(f-ti)*dt/2;return{T,f:freeOf(T,cap),h:Math.exp(l),S,ti,cap}};
+ let s;if(from){for(let i=0;i<8000;i++)s=step(.05,from)}else s={T,f:1,h:HN,S:1,ti:1,cap:1};
+ const pre={...s,S:secr(from?from.g:100,s.h),net:0};out.push(pre);
+ const n=Math.round(DAYS/DT);
+ for(let i=1;i<=n;i++){const a=T;s=step(DT,q);if(i%SAVE===0){s.net=(T-a)/DT;out.push(s)}}
+ out[0].S=secr(q.g,out[0].h);return out};
+
+const $=i=>document.getElementById(i),R=Math.round,cl=(x,a,b)=>Math.min(b,Math.max(a,x));
+const store={get(k){try{return localStorage.getItem(k)}catch{return null}},set(k,v){try{localStorage.setItem(k,v)}catch{}}};
+const one=matchMedia('(min-width:1180px) and (min-height:600px)'),calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
+const NQ={g:100,p:100,x:0},LIM={g:[0,300],p:[20,250],x:[0,250]};
+let q={...NQ},from=null,fb=true,run=simulate(q),t=DAYS,play=false,W,tab='p',G={},phase=0,ps=-1;
+const f1=v=>(v*FN).toFixed(v*FN<10?1:0),tot=s=>R(s.T*TN),ts=h=>h<.01?'<0.01':h>=99?'100':h<1?h.toFixed(2):h<10?h.toFixed(1):R(h)+'';
+const lev=(v,a,b)=>v<a?'low':v>b?'high':'normal',LT=s=>lev(s.T,.65,1.4),LF=s=>lev(s.f,.667,1.334),LH=s=>lev(s.h,.4,4);
+const ar={low:'↓ ',high:'↑ ',normal:''},state=s=>LF(s)==='low'?'Hypothyroid':LF(s)==='high'?'Hyperthyroid':'Euthyroid';
+const at=t=>{const u=cl(t,0,DAYS)/DT/SAVE,i=Math.min(run.length-2,Math.floor(u)),k=u-i,a=run[i],b=run[i+1],o={};for(const n in b)o[n]=a[n]+((b[n])-a[n])*k;return o};
+const LZ=(a,b,k)=>a+(b-a)*k,GZ=(a,b,k)=>Math.exp(LZ(Math.log(Math.max(a,1e-4)),Math.log(Math.max(b,1e-4)),k));
+const mix=(a,b,k)=>({T:LZ(a.T,b.T,k),f:LZ(a.f,b.f,k),h:GZ(a.h,b.h,k),S:LZ(a.S,b.S,k),ti:LZ(a.ti,b.ti,k),cap:LZ(a.cap,b.cap,k),net:LZ(a.net,b.net,k)});
+let tw=null,V={s:null,q:null};
+const view=()=>{const s=at(t);if(!tw)return V={s,q};
+ const k=cl((performance.now()-tw.t0)/520,0,1),e=k<.5?2*k*k:1-((2-2*k)**2)/2;
+ if(k>=1){tw=null;return V={s,q}}
+ return V={s:mix(tw.s,s,e),q:{g:LZ(tw.q.g,q.g,e),p:LZ(tw.q.p,q.p,e),x:LZ(tw.q.x,q.x,e)}}};
+const settled=t=>{const a=at(t),e=run.at(-1);return Math.abs(a.f-e.f)<.04*Math.max(e.f,.3)&&Math.abs(a.T-e.T)<.05*Math.max(e.T,.3)&&Math.abs(Math.log(a.h/e.h))<.3};
+const isN=()=>q.g===100&&q.p===100&&!q.x&&!from;
+const P=a=>'M'+a.map(q=>q[0].toFixed(1)+' '+q[1].toFixed(1)).join('L');
+
+/* ---------- diagram, after the lecture slides ---------- */
+const arrow=(pts,w,col,o={})=>{w=cl(w,1,13);const n=pts.length,[x1,y1]=pts[n-1],[x0,y0]=pts[n-2],L=Math.hypot(x1-x0,y1-y0)||1,hl=Math.min(6+w*1.5,L*.42),hw=Math.min(4+w*1.05,L*.3),ux=(x1-x0)/L,uy=(y1-y0)/L,bx=x1-ux*hl,by=y1-uy*hl;
+ let s=`<path d="${P([...pts.slice(0,-1),[bx,by]])}" fill="none" stroke="${col}" stroke-width="${w}" ${o.dash?`stroke-dasharray="${w*1.1+2} ${w*.7+3}"`:''}/><path d="M${x1} ${y1}L${bx-uy*hw} ${by+ux*hw}L${bx+uy*hw} ${by-ux*hw}Z" fill="${col}"/>`;
+ if(o.flow>0.02&&!calm){let len=0;const seg=[];for(let i=1;i<n;i++){const l=Math.hypot(pts[i][0]-pts[i-1][0],pts[i][1]-pts[i-1][1]);seg.push(l);len+=l}
+  // fixed spacing, so a box growing or shrinking never re-lays out the train; beads fade in at the tail and out at the head
+  const span=Math.max(12,len-hl),pitch=Math.min(16,span/2),fd=Math.min(10,pitch*.5),s0=(phase*cl(o.flow,.3,2)*11)%pitch;
+  for(let q=s0;q<=span;q+=pitch){const a=cl(Math.min(q,span-q)/fd,0,1);if(a<=.02)continue;
+   let d=q,i=0;while(d>seg[i]&&i<seg.length-1)d-=seg[i++];const u=cl(d/seg[i],0,1);
+   s+=`<circle cx="${pts[i][0]+(pts[i+1][0]-pts[i][0])*u}" cy="${pts[i][1]+(pts[i+1][1]-pts[i][1])*u}" r="${cl(w*.42+1.4,1.9,5.5)}" fill="${o.dot||'#ffff00'}" stroke="#121114" stroke-width="1" opacity="${a.toFixed(2)}"/>`}}
+ return s};
+const box=(x,y,w,h,fill,lines,fs,sw=3)=>`<rect x="${x-w/2}" y="${y-h/2}" width="${w}" height="${h}" fill="${fill}" stroke="#800000" stroke-width="${sw}"/>`+lines.map((l,i)=>`<text x="${x}" y="${y+(i-(lines.length-1)/2)*fs*1.18+fs*.35}" text-anchor="middle" style="fill:#121114;font-size:${fs}px;font-weight:700">${l}</text>`).join('');
+const dash=(x,y,w,h)=>`<rect x="${x-w/2}" y="${y-h/2}" width="${w}" height="${h}" fill="none" stroke="#6b6b6b" stroke-width="1.5" stroke-dasharray="4 4"/>`;
+const tx=(x,y,s,o='')=>`<text x="${x}" y="${y}" text-anchor="middle" style="${o}">${s}</text>`;
+const gland=(x,y,k,act)=>{const c=act<.6?'#8d6a66':act>1.5?'#c4242c':'#a3323a',d=act<.6?'#6d4d4a':act>1.5?'#8f1219':'#75202a';
+ return `<g transform="translate(${x} ${y}) scale(${k})" stroke-linejoin="round"><path d="M-11-40V44M11-40V44" stroke="#8fb3bd" stroke-width="3"/>${[-34,-20,-6,8,22,36].map(v=>`<path d="M-11 ${v}q11 7 22 0" fill="none" stroke="#a9c9d2" stroke-width="6"/>`).join('')}<path d="M-8 6C-14-2-16-34-28-42C-42-48-52-20-48 6C-45 28-34 40-24 36C-14 32-12 24-8 24H8C12 24 14 32 24 36C34 40 45 28 48 6C52-20 42-48 28-42C16-34 14-2 8 6Z" fill="${c}" stroke="#121114" stroke-width="2.5"/><path d="M-41-12C-43 8-36 24-27 27M41-12C43 8 36 24 27 27M-5 15H5" fill="none" stroke="${d}" stroke-width="4" stroke-linecap="round"/><path d="M-32-33q-6 8-7 16M27-33q-4 6-5 12" stroke="#fff" stroke-opacity=".45" stroke-width="3" fill="none" stroke-linecap="round"/></g>`};
+const pit=(x,y,k)=>`<g transform="translate(${x} ${y}) scale(${k})" stroke="#c4731a" stroke-width="2.5" stroke-linejoin="round"><path d="M-20-38C-6-34-6-20-7-8H7C6-20 6-34 20-38Z" fill="#f6c945"/><path d="M4-10C26-14 34 2 28 18C22 32 6 30 4 20Z" fill="#f6c945"/><path d="M6-10C-22-18-38 0-32 18C-26 36 2 36 6 20C10 8 2 2 6-10Z" fill="#f3a944"/></g>`;
+const burst=(x,y,rx,ry)=>{let a=[];for(let i=0;i<28;i++){const k=i%2?.72:1+.12*Math.sin(i*2.3),u=i/28*2*Math.PI;a.push([x+rx*k*Math.cos(u),y+ry*k*Math.sin(u)])}return `<path d="${P(a)}Z" fill="#ecffd6" stroke="#6f9396" stroke-width="2"/>`};
+const TR={g:{c:'--thy',n:'Thyroid activity'},p:{c:'--tbg',n:'Binding protein (TBG)'},x:{c:'--tab',n:'T₄ tablets'}};
+$('f1').innerHTML='<defs><radialGradient id="gl"><stop offset="0" stop-color="#d6ddf5" stop-opacity=".9"/><stop offset=".55" stop-color="#a9d9de" stop-opacity=".6"/><stop offset="1" stop-color="#a9d9de" stop-opacity="0"/></radialGradient></defs><g class="dy"></g>'+Object.keys(TR).map(k=>`<g class="tk" id="k${k}"></g>`).join('')+Object.keys(TR).map(k=>`<g class="h" id="h${k}" tabindex="0" role="slider" aria-label="${TR[k].n}" aria-valuemin="${LIM[k][0]}" aria-valuemax="${LIM[k][1]}"><circle r="24" fill="transparent"/><circle class="r" r="11" fill="var(${TR[k].c})" stroke="var(--pan)" stroke-width="2"/></g>`).join('');
+const size=(id,r,a,b)=>{const w=$(id).parentNode.clientWidth||500,h=one.matches?Math.max(110,$(id).parentNode.clientHeight):cl(w*r,a,b);$(id).setAttribute('viewBox',`0 0 ${w} ${h}`);$(id).style.height=h+'px';return[w,h]};
+const layout=()=>{const[w,h]=size('f1',.82,540,620),u=cl(Math.min(w/640,h/470),.62,1.45),fs=cl(16*u,12,21);
+ const cx=w*.48,lx=w*.15,rx=w*.85,tw=Math.min(w*.23,170*u);
+ G.f1={w,h,u,fs,cx,lx,rx,tw,by:h*.17,fy:h*.5,py:h*.84,gy:h*.53};
+ G.f1.tk={x:[lx,h*.1],p:[w*.86,h*.1],g:[lx,h*.32]};
+ for(const k in TR){const[x,y]=G.f1.tk[k],c=TR[k].c,z=k==='x'?0:(100-LIM[k][0])/(LIM[k][1]-LIM[k][0]);
+  $('k'+k).innerHTML=`<path d="M${x-tw/2} ${y}H${x+tw/2}" stroke="var(${c})" stroke-width="5" stroke-linecap="round" opacity=".45"/><path d="M${x-tw/2+z*tw} ${y-9}v18" stroke="var(--ink)" stroke-width="2"/><text id="v${k}" x="${x}" y="${y-17}" text-anchor="middle" style="fill:var(${c});font-weight:700;font-size:${cl(fs*.92,12,17)}px"></text>`}};
+const diagram=()=>{const g=G.f1;if(!g)return;const s=V.s||at(t),qv=V.q||q,{u,fs,cx,lx,rx,by,fy,py,gy,w,h}=g,K="var(--ink)";
+ let kb=cl(Math.sqrt(s.T),.62,1.3),kf=cl(Math.sqrt(s.f),.72,1.3);const kt=cl(Math.sqrt(s.ti),.7,1.3);
+ const bw=w<460?118:Math.min(150*u,w*.235),bh=52*u+6,fw=w<460?82:100*u,fh=56*u+4,TW=84*u+(w<460?8:0),TH=60*u;
+ const lf=LF(s),lt=LT(s),lh=LH(s);let o=`<ellipse cx="${w/2}" cy="${h*.52}" rx="${w*.52}" ry="${h*.5}" fill="url(#gl)"/>`;
+ const B=[Math.max(bw,bw*kb),Math.max(bh,bh*kb)],F=[Math.max(fw,fw*kf),Math.max(fh,fh*kf)],pd=9*u;
+ const yt=by-B[1]/2-pd,ym=by+B[1]/2+pd,yb=fy+F[1]/2+pd,x1=B[0]/2+pd,x2=Math.min(F[0]/2+pd,x1-2);
+ o+=`<path d="M${cx-x1} ${yt}H${cx+x1}V${ym}H${cx+x2}V${yb}H${cx-x2}V${ym}H${cx-x1}Z" fill="#f0bcbc" stroke="#e01010" stroke-width="1.5"/>`;
+ o+=tx(cx,Math.max(fs*.95,yt-6),`Total T₄ ${ar[lt]}${tot(s)} nmol/L`,`font-weight:700;font-size:${fs}px`);
+ const need=Math.max(40,66*u),sh=((fy-by)-need)/((bh*kb+fh*kf)/2);if(sh<1){kb*=sh;kf*=sh}
+ const bT=by+bh*kb/2,bF=fy-fh*kf/2,d=15*u,nt=s.net*70;
+ const wb=3.6*Math.pow(s.T,.5);
+ o+=arrow([[cx-d,bT+2],[cx-d,bF-2]],cl(wb-nt,1,13),'#121114',{flow:cl(1-nt*.3,.15,3)});
+ o+=arrow([[cx+d,bF-2],[cx+d,bT+2]],cl(wb+nt,1,13),'#121114',{flow:cl(1+nt*.3,.15,3)});
+ o+=dash(cx,by,bw,bh)+box(cx,by,bw*kb,bh*kb,'#fff6e1',['Protein-','bound T₄'],cl(fs*kb,11,fs*1.35));
+ const gk=u*cl(.72+.28*Math.sqrt(qv.g/100),.72,1.2)*(w<460?1.0:1),gx=lx;
+ const sx=gx+50*gk+3,ex=cx-fw*kf/2-3;
+ o+=arrow([[sx,fy],[Math.max(ex,sx+14),fy]],5*Math.sqrt(s.S),K,{flow:s.S});
+ o+=tx((sx+ex)/2,fy-13*u-4,'secretion',`font-size:${cl(fs*.85,11,16)}px`);
+ if(qv.x>.5){const[ax,ay]=g.tk.x;o+=arrow([[ax+g.tw*.32,ay+20],[cx-fw*kf/2-1,fy-fh*kf/2+2]],5*Math.sqrt(qv.x/100),'var(--tab)',{flow:qv.x/100})}
+ o+=gland(gx,gy,gk,qv.g/100);
+ o+=arrow([[cx+fw*kf/2+2,fy],[rx-TW*kt/2-3,fy]],5*Math.sqrt(s.f),K,{flow:s.f});
+ o+=dash(rx,fy,TW,TH)+box(rx,fy,TW*kt,TH*kt,'#f6edfc',['Tissue','T₄'],cl(fs*kt,11,fs*1.3));
+ const ey=h*.84,er=cl(68*u*kt,34,w*.145);
+ o+=arrow([[rx,fy+TH*kt/2+2],[rx,ey-34*u*kt]],5*Math.sqrt(s.ti),K,{flow:s.ti});
+ const ef=lev(s.ti,.667,1.334);
+ o+=burst(rx,ey,er,cl(45*u*kt,28,80))+['Biological','effects'].map((l,i)=>tx(rx,ey+(i?fs*.95:-fs*.1),l,`fill:#121114;font-weight:700;font-size:${cl(fs*kt*.9,11,fs*1.1)}px`)).join('');
+ o+=dash(cx,fy,fw,fh)+box(cx,fy,fw*kf,fh*kf,'#ffff00',[ar[lf]+'Free T₄',f1(s.f)+(w<460||kf<.85?'':' pmol/L')],cl(fs*kf*.95,10.5,fs*1.25));
+ const pt=py-38*u*.95,wf=cl(6*Math.pow(s.f,1.2),1,13);
+ if(fb)o+=arrow([[cx,fy+fh*kf/2+2],[cx,pt-2]],wf,'#e01010',{dash:1})+tx(cx+22*u+6,(fy+fh*kf/2+pt)/2+6,'(−)',`fill:var(--red);font-weight:700;font-size:${cl(fs*1.1*Math.sqrt(kf),13,26)}px`);
+ else{const m=(fy+fh*kf/2+pt)/2;o+=`<path d="M${cx} ${fy+fh*kf/2+2}V${m-12}M${cx} ${m+12}V${pt}" stroke="#e01010" stroke-width="3" stroke-dasharray="4 5"/><path d="M${cx-9} ${m-9}l18 18m0-18l-18 18" stroke="var(--red)" stroke-width="4"/>`+tx(cx+30*u+14,m+5,'cut',`fill:var(--red);font-weight:700;font-size:${fs}px`)}
+ o+=pit(cx,py,u*.95)+tx(cx,py+40*u*.95+fs*.72,'Anterior pituitary',`font-weight:700;font-size:${cl(fs*.88,11.5,17)}px`);
+ const wt=cl(3.6+2.6*Math.log10(s.h/HN)*(s.h>HN?1.5:1),1,11),ty=py+4*u;
+ o+=arrow([[cx-36*u,ty],[gx,ty],[gx,gy+44*gk+4]],wt,'var(--tsh)',{flow:cl(1+Math.log10(s.h/HN)*.8,.1,2.6),dot:'#d9b8ff'});
+ o+=tx((gx+cx-34*u)/2,ty-wt/2-7,`${ar[lh]}TSH ${ts(s.h)}`,`fill:var(--tsh);font-weight:700;font-size:${cl(fs*cl(1+.16*Math.log10(s.h/HN),.85,1.25),12,24)}px`);
+ if(w>430)o+=['Only free hormone','takes part in feedback'].map((l,i)=>`<text x="8" y="${h-8-(1-i)*fs*.95}" style="font-size:${cl(fs*.78,11.5,15)}px;fill:var(--tab)">${l}</text>`).join('');
+ $('f1').querySelector('.dy').innerHTML=o;
+ for(const k in TR){const[x,y]=g.tk[k],z=(qv[k]-LIM[k][0])/(LIM[k][1]-LIM[k][0]);$('h'+k).setAttribute('transform',`translate(${x-g.tw/2+z*g.tw} ${y})`);$('h'+k).setAttribute('aria-valuenow',q[k]);$('v'+k).textContent=(k==='p'?(w<560?'Protein':'Binding protein'):k==='g'?'Thyroid':'T₄ tablets')+' '+R(qv[k])+'%'}};
+
+/* ---------- time course ---------- */
+$('f2').innerHTML='<g class="ax"></g><g class="cu"></g><g class="h" id="bt" tabindex="0" role="slider" aria-label="Day after the change" aria-valuemin="0" aria-valuemax="60"><rect id="bh" x="-14" width="28" fill="transparent"/><circle r="24" fill="transparent"/><circle class="r" r="10" fill="var(--pan)" stroke="var(--free)" stroke-width="5"/></g>';
+const YL=[.01,.1,1,10,100];
+const course=()=>{const[w,h]=size('f2',1,400,520),L=46,r=w-12,T=14,B=h-40,mid=T+(B-T)*.58,m2=mid+26;
+ const mx=Math.max(2,...run.map(s=>Math.max(s.f,s.T)))*1.08;
+ const x=d=>L+(d+6)/(DAYS+6)*(r-L),y=v=>mid-v/mx*(mid-T),z=v=>B-(Math.log10(v)+2.4)/4.5*(B-m2);
+ G.f2={w,h,L,r,x,y,z,T,B,mid,m2,ix:q=>(q-L)/(r-L)*(DAYS+6)-6};
+ const st=mx>4?2:mx>2.6?1:.5,ys=[];for(let v=0;v<=mx;v+=st)ys.push(v);
+ const ln=(k,fn)=>{const b=run[0],a=[[x(-6),fn(b[k])],[x(0),fn(b[k])]];run.forEach((s,i)=>a.push([x(i*DT*SAVE),fn(s[k])]));return P(a)};
+ $('f2').querySelector('.ax').innerHTML=`<rect x="${L}" y="${y(1.334)}" width="${r-L}" height="${y(.667)-y(1.334)}" fill="var(--free)" opacity=".13"/><rect x="${L}" y="${z(4)}" width="${r-L}" height="${z(.4)-z(4)}" fill="var(--tsh)" opacity=".13"/>`
+ +`<path d="M${L} ${T}V${mid}H${r}M${L} ${m2}V${B}H${r}" fill="none" stroke="var(--line)" stroke-width="1.5"/><path d="M${L} ${y(1)}H${r}M${L} ${z(HN)}H${r}" stroke="var(--line)" stroke-dasharray="4 4"/><path d="M${x(0)} ${T}V${B}" stroke="var(--line)" stroke-dasharray="2 4"/>`
+ +ys.map(v=>`<text class="m" x="${L-6}" y="${y(v)+5}" text-anchor="end" style="font-size:12.5px">${R(v*100)}</text>`).join('')+YL.filter((v,i)=>B-m2>100||i%2===0).map(v=>`<text class="m" x="${L-6}" y="${z(v)+5}" text-anchor="end" style="font-size:12.5px">${v}</text>`).join('')
+ +[0,15,30,45,60].map(v=>`<text class="m" x="${x(v)}" y="${B+16}" text-anchor="middle" style="font-size:12.5px">${v}</text>`).join('')
+ +tx((L+r)/2,h-6,'Days after the change','font-size:13px')
+ +`<text x="${L+6}" y="${T+8}" style="font-size:13px" class="m">T₄, % of normal</text><text x="${r-2}" y="${T+8}" text-anchor="end" style="font-size:13px;font-weight:700"><tspan style="fill:var(--tbg)">Bound</tspan>  <tspan style="fill:var(--free)" dx="8">Free</tspan></text><text x="${L+6}" y="${m2+2}" style="font-size:13px;font-weight:700;fill:var(--tsh)">TSH (mIU/L, log scale)</text>`;
+ $('f2').querySelector('.cu').innerHTML=`<path d="${ln('T',y)}" fill="none" stroke="var(--tbg)" stroke-width="3.5"/><path d="${ln('f',y)}" fill="none" stroke="var(--free)" stroke-width="3.5"/><path d="${ln('h',z)}" fill="none" stroke="var(--tsh)" stroke-width="3.5"/><path id="cz" stroke="var(--ink)" stroke-width="1.5"/><circle id="cb" r="5" fill="var(--tbg)"/><circle id="ct" r="5" fill="var(--tsh)"/>`;
+ $('bh').setAttribute('y',-(mid-T));$('bh').setAttribute('height',B-T+(mid-T))};
+
+/* ---------- TSH against free T4 ---------- */
+const curve=()=>{const[w,h]=size('f3',.7,230,330),L=42,r=w-12,T=8,B=h-36,xm=Math.max(35,...run.map(s=>s.f*FN*1.08));
+ const x=v=>L+v/xm*(r-L),y=v=>B-(Math.log10(v)+2.4)/4.45*(B-T);G.f3={x,y};
+ const a=[];for(let v=0;v<=xm;v+=.25)a.push([x(v),y(tshOf(v/FN))]);
+ const sp=xm>50?20:10,xs=[];for(let v=0;v<=xm;v+=sp)xs.push(v);
+ $('f3').innerHTML=`<rect x="${x(10)}" y="${y(4)}" width="${x(20)-x(10)}" height="${y(.4)-y(4)}" fill="var(--tab)" opacity=".2"/><path d="M${L} ${T}V${B}H${r}" fill="none" stroke="var(--line)" stroke-width="1.5"/><path d="M${x(15)} ${B}V${y(HN)}H${L}" fill="none" stroke="var(--line)" stroke-dasharray="4 4"/><path d="${P(a)}" fill="none" stroke="var(--line)" stroke-width="2.5"/><path d="${P(run.map(s=>[x(s.f*FN),y(s.h)]))}" fill="none" stroke="var(--red)" stroke-width="2" stroke-dasharray="5 4"/>`
+ +xs.map(v=>`<text class="m" x="${x(v)}" y="${B+15}" text-anchor="middle" style="font-size:12.5px">${v}</text>`).join('')+YL.filter((v,i)=>B-T>110||i%2===0).map(v=>`<text class="m" x="${L-5}" y="${y(v)+5}" text-anchor="end" style="font-size:12.5px">${v}</text>`).join('')
+ +tx((L+r)/2,h-5,'Free T₄ (pmol/L)','font-size:13px')+`<text x="${r}" y="${T+10}" text-anchor="end" style="font-size:12.5px" class="m">Green area: normal range</text><circle id="cp" r="8" fill="var(--red)" stroke="var(--pan)" stroke-width="2"/>`};
+const bars=s=>{const w=Math.max(230,$('f4').parentNode.clientWidth-20),h=one.matches?88:112,bh=one.matches?20:28;$('f4').setAttribute('viewBox',`0 0 ${w} ${h}`);$('f4').style.height=h+'px';
+ const L=56,mx=Math.max(1.9,...run.map(s=>s.T))*1.0,k=(w-L-62)/(mx+.28);
+ const b=(y,n,s)=>{const a=s.T*k,c=Math.min(.09*s.f,.27)*k;return `<text x="${L-7}" y="${y+bh*.68}" text-anchor="end" style="font-size:13px;font-weight:700">${n}</text><rect x="${L}" y="${y}" width="${a}" height="${bh}" fill="#8bbcdc" stroke="#121114"/><rect x="${L+a}" y="${y}" width="${c}" height="${bh}" fill="#ffff00" stroke="#121114"/>${a>52?`<text x="${L+a/2}" y="${y+bh*.7}" text-anchor="middle" style="fill:#121114;font-size:13px">Bound</text>`:''}<text x="${L+a+c+6}" y="${y+bh*.7}" style="font-size:13px;font-weight:700">${tot(s)}</text>`};
+ $('f4').innerHTML=b(2,'Normal',{T:1,f:1})+b(bh+9,'Now',s)+`<text class="m" x="0" y="${h-19}" style="font-size:12.5px">Total in nmol/L. Yellow is free T₄, drawn</text><text class="m" x="0" y="${h-5}" style="font-size:12.5px">much larger than its real share (0.02%).</text>`};
+
+/* ---------- live readouts ---------- */
+$('nums').innerHTML=['Binding protein','Total T₄ (nmol/L)','Free T₄ (pmol/L)','TSH (mIU/L)','Thyroid secretion','Clinical state'].map((n,i)=>`<div>${n}<b id="n${i}"></b></div>`).join('');
+let stg='';
+const frame=()=>{const s=view().s;diagram();
+ const g=G.f2;$('bt').setAttribute('transform',`translate(${g.x(t)} ${g.y(s.f)})`);$('bt').setAttribute('aria-valuenow',R(t));$('bh').setAttribute('y',g.T-g.y(s.f));
+ $('cz').setAttribute('d',`M${g.x(t)} ${g.T+14}V${g.B}`);$('cb').setAttribute('cx',g.x(t));$('cb').setAttribute('cy',g.y(s.T));$('ct').setAttribute('cx',g.x(t));$('ct').setAttribute('cy',g.z(s.h));
+ $('cp').setAttribute('cx',G.f3.x(s.f*FN));$('cp').setAttribute('cy',G.f3.y(s.h));bars(s);
+ const pn=lev(q.p,80,140),e=settled(t);
+ const cs=state(s)+(LF(s)==='normal'&&LH(s)!=='normal'&&e&&fb?(LH(s)==='high'?' (TSH high)':' (TSH low)'):'');
+ [ar[pn]+q.p+'%',ar[LT(s)]+tot(s),ar[LF(s)]+f1(s.f),ar[LH(s)]+ts(s.h),R(s.S*100)+'%',cs].forEach((v,i)=>{if($('n'+i).textContent!==v)$('n'+i).textContent=v});
+ const st=isN()?'Normal equilibrium':t<.3?'Day 0: the change begins':e?'Equilibrium state':'Before reaching equilibrium';
+ if(st!==stg){stg=st;$('st').textContent=st;$('st').className='stage'+(e||isN()?'':' b')}
+ $('tp').textContent=`Day ${R(t)}. ${from?'Before day 0: untreated hypothyroidism.':'Drag the ringed dot.'}`};
+
+/* ---------- explanations ---------- */
+const memo={};
+const words=()=>{const S=(k,v)=>{const id=k+v+fb;return memo[id]||(memo[id]=(r=>({e:r.at(-1),lo:Math.min(...r.map(s=>s.f)),hi:Math.max(...r.map(s=>s.f)),hh:Math.max(...r.map(s=>s.h)),hl:Math.min(...r.map(s=>s.h))}))(simulate({...NQ,[k]:v},null,fb)))};
+ const F=v=>f1(v)+' pmol/L',cutT='The feedback is cut, so the pituitary cannot respond. TSH stays at 1.5 mIU/L.';
+ const gv=q.g===100?20:q.g,pv=q.p===100?200:q.p,xv=q.x||100,g=S('g',gv),p=S('p',pv),x=S('x',xv),gu=gv>100,pu=pv>100;
+ const mild=LF(g.e)==='normal',none=(k,v)=>q[k]===v?'This patient has none. ':'';
+ const cards=[{k:'g',n:gu?'Overactive thyroid':'Underactive thyroid',col:'--thy',li:gu?[
+  none('g',100)+`The gland makes extra T₄ on its own, without waiting for TSH.`,
+  `Free T₄ rises, and most of the new hormone binds to protein, so bound T₄ rises too.`,
+  fb?`More free T₄ reaches the pituitary. Negative feedback is stronger, and TSH falls to ${ts(g.e.h)} mIU/L.`:cutT,
+  fb?`Low TSH removes the normal drive to the gland, but the extra output ignores TSH.`:`Nothing turns off the normal TSH-driven output, so secretion stays at ${R(g.e.S*100)}%.`,
+  `At equilibrium free T₄ is ${F(g.e.f)} and total is ${tot(g.e)} nmol/L. ${mild?'Free T₄ is still in range.':'Both are high: hyperthyroid.'}`]:[
+  none('g',100)+`The gland can make less T₄, so free T₄ starts to fall.`,
+  `Bound T₄ comes off its protein to refill the free pool. This slows the fall over weeks.`,
+  fb?`Less free T₄ reaches the pituitary. Negative feedback is weaker, and TSH rises to ${ts(g.hh)} mIU/L.`:cutT,
+  fb?`High TSH pushes the remaining gland harder: secretion settles at ${R(g.e.S*100)}% instead of ${gv}%.`:`Nothing pushes the gland harder, so secretion stays at ${R(g.e.S*100)}%.`,
+  `At equilibrium free T₄ is ${F(g.e.f)} and total is ${tot(g.e)} nmol/L. ${mild?'TSH has kept free T₄ in range.':'Both are low: hypothyroid.'}`],
+  x:gu?'Seen with: Graves’ disease, toxic nodule.':'Seen with: Hashimoto’s thyroiditis, iodine lack.'},
+ {k:'p',n:pu?'Binding protein up':'Binding protein down',col:'--tbg',li:pu?[
+  none('p',100)+`Binding protein (mainly TBG) rises to ${pv}% of normal.`,
+  `More T₄ binds, moving from free to bound. Free T₄ dips to ${F(p.lo)}.`,
+  fb?`Less free T₄ reaches the pituitary. Negative feedback is weaker, and TSH rises to ${ts(p.hh)} mIU/L.`:cutT,
+  fb?`The thyroid secretes more T₄, which fills the new binding sites.`:`Free T₄ recovers only slowly, because less free T₄ also means less is cleared.`,
+  `At equilibrium free T₄ is back to ${F(p.e.f)}, but total is ${tot(p.e)} nmol/L. Euthyroid.`]:[
+  none('p',100)+`Binding protein (mainly TBG) falls to ${pv}% of normal.`,
+  `There are fewer binding sites, so bound T₄ is let go. Free T₄ rises to ${F(p.hi)}.`,
+  fb?`More free T₄ reaches the pituitary. Negative feedback is stronger, and TSH falls to ${ts(p.hl)} mIU/L.`:cutT,
+  fb?`The thyroid secretes less while the extra free T₄ is cleared.`:`The extra free T₄ is simply cleared, with no fall in secretion.`,
+  `At equilibrium free T₄ is back to ${F(p.e.f)}, but total is only ${tot(p.e)} nmol/L. Euthyroid.`],
+  x:pu?'Seen with: pregnancy, oestrogen, hepatitis.':'Seen with: liver disease, nephrotic syndrome, androgens.'},
+ {k:'x',n:'T₄ from tablets',col:'--tab',li:[
+  (q.x?'':'No tablets are being taken here. ')+`Tablets add T₄ equal to ${xv}% of a normal thyroid’s daily output.`,
+  `Free T₄ rises, and bound T₄ rises with it.`,
+  fb?`The pituitary cannot tell tablet T₄ from the body’s own. TSH falls to ${ts(x.e.h)} mIU/L.`:cutT,
+  fb?`With little TSH, the thyroid slows to ${R(x.e.S*100)}% of normal.`:`The thyroid keeps secreting at the normal rate on top of the tablets.`,
+  `At equilibrium free T₄ is ${F(x.e.f)} and total is ${tot(x.e)} nmol/L.${LF(x.e)==='high'?' Hyperthyroid.':''}`],
+  x:'Seen with: thyroid replacement, thyroid extract taken in excess.'}];
+ const e=run.at(-1),L=[];if(from)L.push(LF(e)==='high'?'Tablets supply more T₄ than this failing thyroid needs':'Tablets replace the T₄ that a failing thyroid cannot make');else{
+  if(q.g!==100)L.push(`thyroid activity is ${q.g}%`);if(q.p!==100)L.push(`binding protein is ${q.p}%`);if(q.x)L.push(`T₄ tablets supply ${q.x}%`)}
+ let s=isN()?`This is the normal situation. Free T₄ is in equilibrium with bound T₄, and only free T₄ holds back TSH.${fb?' Drag a handle or choose a case.':' With the feedback cut, nothing will correct a change.'}`
+ :(L.length>1?L.slice(0,-1).join(', ')+' and '+L.at(-1):L[0]).replace(/^./,c=>c.toUpperCase())+`. At equilibrium total T₄ is ${LT(e)}, free T₄ is ${LF(e)}${fb?` and TSH is ${LH(e)}`:' and TSH is fixed'}, so the patient is ${state(e).toLowerCase()}.`;
+ if(!isN()&&LT(e)!==LF(e)){s+=` Total T₄ alone would mislead here, because only the free form acts on tissues and on the pituitary.`;if(q.p<100&&q.x)s+=' Low TSH shuts the patient’s own gland down, so the T₄ must be coming from outside.'}
+ else if(!isN()&&LF(e)==='normal'&&fb&&LH(e)!=='normal')s+=` The change in TSH is what keeps free T₄ in range.`;
+ return{now:s,cards}};
+const ids=['g','p','x'];
+$('cards').innerHTML=ids.map(k=>`<section><header><h2 id="hd-${k}"></h2><button data-say="${k}">Listen</button></header><ol>${[0,1,2,3,4].map(i=>`<li data-k="${k}${i}"></li>`).join('')}</ol><p data-k="${k}5"></p></section>`).join('');
+const Kk=k=>document.querySelector(`[data-k="${k}"]`);
+const presets=[['Normal',NQ,'g'],['Hypothyroid',{g:20,p:100,x:0},'g'],['Hyperthyroid',{g:300,p:100,x:0},'g'],['Pregnancy',{g:100,p:200,x:0},'p'],['Low protein',{g:100,p:40,x:0},'p'],['T₄ replacement',{g:10,p:100,x:90},'x',{g:10,p:100,x:0}],];
+$('pre').innerHTML=presets.map((p,i)=>`<button data-i="${i}">${p[0]}</button>`).join('')+'<button id="cases">Case examples</button><button id="pl"></button>';
+$('tabs').innerHTML=[['g','Thyroid'],['p','Binding protein'],['x','Tablets']].map(x=>`<button data-t="${x[0]}">${x[1]}</button>`).join('');
+const pick=k=>{tab=k;for(const i of ids)$('hd-'+i).closest('section').classList.toggle('on',i===k);document.querySelectorAll('[data-t]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.t===k))};
+const show=()=>{W=words();for(const k of ids){$(k).value=q[k];$(k+'o').textContent=q[k]+'%'}
+ $('now').textContent=W.now;for(const c of W.cards){const h=$('hd-'+c.k);h.textContent=c.n;h.style.color=`var(${c.col})`;c.li.forEach((s,i)=>Kk(c.k+i).textContent=s);Kk(c.k+5).textContent=c.x}
+ document.querySelectorAll('[data-i]').forEach(b=>{const p=presets[b.dataset.i];b.setAttribute('aria-pressed',ids.every(k=>p[1][k]===q[k])&&!!p[3]===!!from)});
+ $('cut').setAttribute('aria-pressed',!fb);$('cut').textContent=fb?'Cut the feedback':'Reconnect the feedback';redraw()};
+const redraw=()=>{layout();course();curve();frame()};
+const CASES=[
+{t:'Low plasma proteins',q:'A 55-year-old man has hypoproteinaemia. His plasma thyroid-stimulating hormone is low, but his total thyroid hormone concentration is normal. Which one of the following best reflects this patient’s clinical state? Assume equilibrium has been reached.',
+ o:['A hypothalamic tumour secreting TRH','A pituitary tumour secreting TSH','Hashimoto’s thyroiditis (hypothyroidism)','The patient is taking thyroid extract','Both a hypothalamic tumour secreting TRH and a pituitary tumour secreting TSH'],a:3,
+ ox:['A TRH-secreting tumour would drive TSH up, not down, and the total would be high.','A TSH-secreting tumour means a high, or inappropriately normal, TSH. His is low.','In hypothyroidism the gland makes too little, so free T₄ would be low and TSH high.','Right. With few binding proteins a normal total means a high free fraction, and that free T₄ is what suppresses his TSH. His own gland, switched off by that low TSH, cannot be the source.','Both of those raise TSH, so neither fits a low TSH, together or apart.'], w:'With few plasma proteins, little hormone can be carried bound. A normal total with a low bound fraction means the free fraction must be high, and it is free T₄ that suppresses TSH. If his own gland were the source, that low TSH would have switched it off and the total would be low as well. It is not, so the hormone is coming from outside. A TRH- or TSH-secreting tumour would drive TSH up, not down, and in Hashimoto’s the TSH would be high.',s:{g:100,p:40,x:200}},
+{t:'Pregnancy',q:'A 28-year-old woman is 20 weeks pregnant and feels well. Her total T₄ is high, her free T₄ is normal and her TSH is normal. Which one of the following best reflects her clinical state?',
+ o:['Hyperthyroidism, which should be treated','Euthyroid, with a raised concentration of binding proteins','Subclinical hyperthyroidism','Hypothyroidism masked by pregnancy'],a:1,
+ ox:['Her free T₄ and her TSH are both normal. Only free hormone acts on tissues, so she is not thyrotoxic: the extra hormone is carried bound.','Right. Oestrogen raises TBG, more T₄ is carried bound, and feedback restores the free concentration — a high total with a normal free T₄ and TSH.','Subclinical hyperthyroidism means a suppressed TSH with a normal free T₄. Her TSH is normal.','Hypothyroidism would show a low free T₄ with a raised TSH. Both are normal here.'], w:'Oestrogen raises TBG, so more T₄ is carried bound. Free T₄ fell at first, TSH rose, and the thyroid secreted more until the free concentration was restored. The result is a high total with a normal free T₄ and a normal TSH. Only free hormone acts on tissues, so she is euthyroid — but the gland has had to meet an increased demand, which is why thyroid status matters in pregnancy.',s:{g:100,p:200,x:0}},
+{t:'Nephrotic syndrome',q:'A 40-year-old man with nephrotic syndrome is losing protein in his urine. He has no symptoms of thyroid disease. His total T₄ is low, but his free T₄ and TSH are both normal. Which one of the following best reflects his clinical state?',
+ o:['Primary hypothyroidism','Secondary (pituitary) hypothyroidism','Euthyroid, with a low concentration of binding proteins','Hyperthyroidism in its earliest stage'],a:2,
+ ox:['Primary hypothyroidism raises TSH and lowers free T₄. Both are normal in him.','A pituitary cause lowers free T₄ with a low or inappropriately normal TSH. His free T₄ is normal.','Right. Fewer binding proteins means fewer sites, so the bound pool and the total fall while feedback holds the free concentration steady.','Thyrotoxicosis raises free T₄ and suppresses TSH. Neither has happened, and his total is low rather than high.'], w:'Fewer binding proteins means fewer binding sites, so the bound pool falls and the total falls with it. Free T₄ rose briefly, TSH dipped, secretion fell, and the free concentration settled back to normal. The low total alone would suggest hypothyroidism; the normal free T₄ and TSH show that he is euthyroid. This is why TSH, not total T₄, is the first-line test.',s:{g:100,p:40,x:0}},
+{t:'Tired and cold',q:'A 45-year-old woman is tired, has gained weight and cannot tolerate the cold. Her free T₄ is low and her TSH is 36 mIU/L (normal range 0.4–4.0 mIU/L). Where is the defect?',
+ o:['The thyroid gland','The anterior pituitary','The hypothalamus','The plasma binding proteins'],a:0,
+ ox:['Right. The pituitary has sensed the low free T₄ and is driving the gland as hard as it can, so the failure lies in the gland itself.','A pituitary cause cannot produce a TSH of 36: it would be low, or inappropriately normal for a low free T₄.','The same objection. Too little TRH means too little TSH, not a TSH nine times the upper limit.','A change in binding proteins moves the total while feedback holds free T₄ and TSH normal. Hers are not normal.'], w:'A high TSH shows the pituitary is working: it has sensed the low free T₄ and is driving the gland as hard as it can. The failure is in the gland itself — primary hypothyroidism. A pituitary or hypothalamic cause would give a low or inappropriately normal TSH, and a change in binding proteins would alter the total while leaving free T₄ and TSH normal.',s:{g:20,p:100,x:0}},
+{t:'Too much thyroxine',q:'A woman takes thyroxine for hypothyroidism and has been taking twice her prescribed dose. She is anxious, with a tremor and palpitations. Her free T₄ is high and her TSH is undetectable. Which one of the following best explains the undetectable TSH?',
+ o:['The pituitary cannot distinguish the T₄ in the tablets from the body’s own, so the high free T₄ suppresses TSH','The tablets act directly on the hypothalamus and stop TRH being released','Thyroxine from tablets is bound by TBG and never reaches the pituitary','An undetectable TSH is expected on treatment and shows that the dose is correct'],a:0,
+ ox:['Right. Feedback reads the free concentration whatever its source, so tablet T₄ suppresses TSH exactly as her own hormone would.','Thyroid hormone does act on the hypothalamus too, but what is happening here is the ordinary feedback of a high free T₄, not a special action of the tablets.','Tablet T₄ enters the same bound and free pools as her own hormone. Her free T₄ is high, and that is what reaches the pituitary.','An undetectable TSH with a high free T₄ is over-replacement. The aim of treatment is a TSH within the reference range.'], w:'Feedback responds to the free hormone concentration, whatever its source. Tablet T₄ raises free T₄, which suppresses TSH and switches off what remains of her own gland’s output. An undetectable TSH together with a high free T₄ means over-replacement, not a correct dose: the aim of treatment is a TSH within the reference range.',s:{g:10,p:100,x:200},f:{g:10,p:100,x:0}},
+{t:'Response to TRH',q:'A person with sluggishness and intolerance to cold is found to have abnormally low plasma concentrations of T₄, T₃ and TSH. After an injection of TRH, the plasma concentrations of all three rise. Where is the site of the defect?',
+ o:['The hypothalamus','The pituitary gland','The thyroid gland','The plasma binding proteins'],a:0,
+ ox:['Right. The pituitary responds when given TRH, so it is working; what is missing is the TRH reaching it.','A pituitary at fault would not answer TRH. All three hormones rose.','If the gland were failing, the loss of feedback would raise TSH. His TSH is low.','Binding proteins move the total while feedback keeps free hormone and TSH normal, and they would not change the response to TRH.'], w:'The low basal TSH means either that the pituitary is defective or that it is receiving too little TRH. Were the thyroid itself at fault, TSH would be high, because there would be less negative feedback. The rise in TSH after TRH shows that the pituitary can respond, so the defect lies in the hypothalamus — a rare cause in practice.',n:'TRH is not part of this model, so this case cannot be shown on the diagram.'}];
+let qi=0,qa=[],qsel=null;
+try{const z=JSON.parse(store.get('thy-ans'));if(Array.isArray(z))qa=z}catch{}
+const qtext=()=>{const c=CASES[qi],p=qa[qi],sel=qsel==null?p:qsel;return[['cq',c.t+'. '+c.q],...(p==null?c.o.map((t,i)=>['cq','Option '+'ABCDE'[i]+'. '+t]):[['cw',(p===c.a?'Correct.':'Not right. The answer is: '+c.o[c.a]+'.')+' '+c.w+(c.ox&&c.ox[sel]?' Option '+'ABCDE'[sel]+'. '+c.ox[sel]:'')]])]};
+const qdraw=()=>{const c=CASES[qi],p=qa[qi],done=p!=null,sel=done?(qsel==null?p:qsel):null;
+ $('qn').innerHTML=CASES.map((z,i)=>`<button data-q="${i}" aria-pressed="${i===qi}" title="${z.t}">${i+1}${qa[i]==null?'':qa[i]===z.a?' ✓':' ✗'}</button>`).join('');
+ $('qs').textContent=c.q;
+ $('qo').innerHTML=c.o.map((t,i)=>`<li><button data-o="${i}"${done?` data-s="${i===c.a?'ok':i===p?'no':''}"`:''}${i===sel?' aria-pressed="true"':''}>${'ABCDE'[i]}. ${t}</button></li>`).join('');
+ $('qf').innerHTML='';
+ if(done){const ok=p===c.a,b=document.createElement('b');b.textContent=ok?'Correct. ':'Not quite. ';$('qf').append(b,document.createTextNode((ok?'':'The answer is '+'ABCDE'[c.a]+'. ')+c.w));
+  if(c.ox&&c.ox[sel]!=null){const d=document.createElement('div');d.className='ox';const t2=document.createElement('b');t2.textContent='ABCDE'[sel]+'. ';d.append(t2,document.createTextNode(c.ox[sel]));$('qf').append(d)}
+  const hh=document.createElement('div');hh.className='oh';hh.textContent='Pick any other answer to see why it is wrong.';$('qf').append(hh)}
+ $('qdemo').hidden=!done||!c.s;$('qdemo').textContent='Show it on the model';
+ if(done&&c.n)$('qf').append(document.createTextNode(' '+c.n));
+ $('qnext').hidden=CASES.length<2;$('ovt').textContent=`Case ${qi+1} of ${CASES.length} · ${c.t}`};
+const qopen=i=>{hush();qi=i;qsel=null;$('ov').hidden=false;qdraw();$('ovc').focus()};
+const qclose=()=>{hush();$('ov').hidden=true;$('cases').focus()};
+let timer;
+const change=(n,fr=null,soft=false)=>{hush();if(soft&&!calm&&V.s)tw={t0:performance.now(),s:V.s,q:{...(V.q||q)}};q=n;from=fr;run=simulate(q,from,fb);show();store.set('thy-v',JSON.stringify({q,from,fb}));clearTimeout(timer);if($('au').checked)timer=setTimeout(()=>say('now'),800)};
+const setk=(k,v)=>{v=cl(R(v/5)*5,...LIM[k]);if(v===q[k])return;pick(k);change({...q,[k]:v})};
+
+/* ---------- narration ---------- */
+const syn=window.speechSynthesis;let keep=[],wd;
+const hush=()=>{clearTimeout(wd);keep.forEach(u=>u.onstart=u.onend=u.onerror=null);keep=[];try{syn?.cancel()}catch{}document.querySelectorAll('.say').forEach(e=>e.classList.remove('say'))};
+const spoken=s=>s.replace(/pmol\/L/g,'picomoles per litre').replace(/nmol\/L/g,'nanomoles per litre').replace(/mIU\/L/g,'milli-units per litre').replace(/<0\.01/g,'less than 0.01').replace(/%/g,' percent').replace(/T₄/g,'T 4').replace(/TSH/g,'T S H').replace(/TBG/g,'T B G');
+const bad=()=>{$('er').textContent='No speech started. This browser may have no voice installed or may block it here. Try Chrome, Edge or Safari, and check the sound is on.'};
+const say=k=>{hush();$('er').textContent='';if(!syn||!window.SpeechSynthesisUtterance)return bad();
+ const c=W.cards.find(q=>q.k===k),items=Array.isArray(k)?k:c?[...c.li.map((s,i)=>[k+i,(i?'':c.n+'. ')+s]),[k+5,c.x]]:[['now0',W.now]];
+ const v=syn.getVoices().find(x=>x.voiceURI===$('vo').value);
+ keep=items.map(([id,s])=>{const u=new SpeechSynthesisUtterance(spoken(s));u.lang=v?v.lang:'en-GB';if(v)u.voice=v;u.rate=+$('ra').value;
+  u.onstart=()=>{clearTimeout(wd);$('er').textContent='';document.querySelectorAll('.say').forEach(e=>e.classList.remove('say'));Kk(id).classList.add('say')};u.onend=()=>Kk(id).classList.remove('say');u.onerror=()=>{hush();bad()};return u});
+ wd=setTimeout(bad,3500);keep.forEach(u=>syn.speak(u))};
+const voices=()=>{const s=$('vo'),o=s.value,l=syn.getVoices().filter(v=>v.lang.startsWith('en'));s.replaceChildren(new Option('Default',''),...l.map(v=>new Option(v.name,v.voiceURI)));if(l.some(v=>v.voiceURI===o))s.value=o};
+if(syn){voices();syn.addEventListener?.('voiceschanged',voices)}
+
+/* ---------- controls ---------- */
+const setPlay=on=>{play=on;$('pl').textContent=on?'Pause':'Play from day 0'};
+const start=()=>{if(calm){t=DAYS;setPlay(false);frame()}else{t=0;setPlay(true)}};
+document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
+ if(b.dataset.t){hush();pick(b.dataset.t)}
+ if(b.dataset.say)say(b.dataset.say);
+ if(b.dataset.i){const p=presets[b.dataset.i];if(p[2])pick(p[2]);change({...p[1]},p[3]||null,true);if(+b.dataset.i)start();else{t=DAYS;setPlay(false);frame()}}
+ if(b.dataset.b){document.documentElement.dataset.bg=b.dataset.b;store.set('thy-bg',b.dataset.b);bgs()}});
+$('stop').onclick=()=>{clearTimeout(timer);hush()};
+$('cases').onclick=()=>qopen(qi);
+$('ovx').onclick=qclose;
+$('ov').onclick=e=>{if(e.target===$('ov'))qclose()};
+$('qsay').onclick=()=>say(qtext());
+$('qnext').onclick=()=>{hush();qi=(qi+1)%CASES.length;qsel=null;qdraw();$('ovc').scrollTop=0};
+$('qn').onclick=e=>{const b=e.target.closest('[data-q]');if(b){hush();qi=+b.dataset.q;qsel=null;qdraw();$('ovc').scrollTop=0}};
+$('qo').onclick=e=>{const b=e.target.closest('[data-o]');if(!b)return;hush();
+ if(qa[qi]==null){qa[qi]=+b.dataset.o;qsel=null;store.set('thy-ans',JSON.stringify(qa))}else qsel=+b.dataset.o;
+ qdraw()};
+$('qdemo').onclick=()=>{const c=CASES[qi];if(!c.s)return;qclose();pick(c.x?'x':c.s.p!==100?'p':'g');change({...c.s},c.f?{...c.f}:null,true);start()};
+addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('ov').hidden)qclose()});
+$('cut').onclick=()=>{fb=!fb;change(q,from,true);if(!isN())start()};
+$('pl').onclick=()=>{if(play)setPlay(false);else{t=0;setPlay(true)}};
+for(const k of ids)$(k).oninput=()=>setk(k,+$(k).value);
+const act={bt:x=>{t=cl(G.f2.ix(x),0,DAYS);frame()}},key={bt:d=>{setPlay(false);t=cl(t+d/2,0,DAYS);frame()}};
+for(const k of ids){act['h'+k]=x=>{const g=G.f1,c=g.tk[k][0];setk(k,LIM[k][0]+(x-c+g.tw/2)/g.tw*(LIM[k][1]-LIM[k][0]))};key['h'+k]=d=>setk(k,q[k]+d*2.5)}
+let drag=null;
+for(const id in act){const h=$(id),svg=h.ownerSVGElement;let off=0;
+ const pos=e=>{const b=svg.getBoundingClientRect(),g=G[svg.id];return(e.clientX-b.left)*g.w/b.width};
+ h.addEventListener('pointerdown',e=>{e.preventDefault();drag=id;off=pos(e)-h.getAttribute('transform').match(/-?[\d.]+/)[0];h.focus({preventScroll:true});h.setPointerCapture(e.pointerId);if(id==='bt')setPlay(false)});
+ h.addEventListener('pointermove',e=>{if(drag===id&&h.hasPointerCapture(e.pointerId))act[id](pos(e)-off)});
+ for(const n of['pointerup','pointercancel'])h.addEventListener(n,()=>drag=null);
+ h.addEventListener('keydown',e=>{const d={ArrowRight:1,ArrowUp:1,ArrowLeft:-1,ArrowDown:-1}[e.key];if(d){e.preventDefault();key[id](d*2*(e.shiftKey?5:1))}})}
+let last=0;
+const tick=n=>{const d=Math.min(n-last,60)/1000;last=n;phase+=d;if(play){t+=d*(1.3+t*.13);if(t>=DAYS){t=DAYS;setPlay(false)}frame()}else if(tw)frame();else if(!calm)diagram();requestAnimationFrame(tick)};
+const Bg=[['white','White','#fff'],['slide','Slide blue','#d0eaf3'],['blush','Blush','#ffe4df'],['lemon','Lemon','#fbf3bd'],['graph','Graph paper','repeating-linear-gradient(90deg,#fff 0 4px,#a9c8e0 4px 5px)'],['chalk','Chalkboard','#1f3d36'],['night','Night','#15131a']];
+$('sw').innerHTML=Bg.map(b=>`<button data-b="${b[0]}" title="${b[1]}" aria-label="${b[1]} background"><i style="background:${b[2]}"></i><span>${b[1]}</span></button>`).join('');
+const bgs=()=>document.querySelectorAll('[data-b]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.b===document.documentElement.dataset.bg));
+const sb=store.get('thy-bg');document.documentElement.dataset.bg=Bg.some(b=>b[0]===sb)?sb:'slide';bgs();
+const place=()=>{const h=document.querySelector('main>header');if(one.matches){h.append($('pre'));document.querySelector('.ft').append($('bgb'))}else{h.append($('bgb'));h.after($('pre'))}};place();
+let opened=false;
+try{const o=JSON.parse(store.get('thy-v')),ok=z=>z&&ids.every(k=>z[k]>=LIM[k][0]&&z[k]<=LIM[k][1]);if(o&&ok(o.q)){q=o.q;from=ok(o.from)?o.from:null;fb=o.fb!==false;opened=true}}catch{}
+if(!opened)q={...presets[3][1]};
+run=simulate(q,from,fb);pick(q.x?'x':q.p!==100?'p':q.g!==100?'g':'p');show();setPlay(false);if(!opened)start();
+one.addEventListener('change',()=>{place();redraw()});
+const ro=new ResizeObserver(redraw);for(const i of['f1','f2','f3'])ro.observe($(i).parentNode);
+requestAnimationFrame(n=>{last=n;tick(n)});
+addEventListener('pagehide',hush);
+}
+</script></body></html>
